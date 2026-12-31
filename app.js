@@ -1,8 +1,8 @@
 'use strict';
-const VER=12; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=13; // رقم النسخة: يتغير من tools/release.sh بس
 const APP=window.LammaApp||null, APK=1; // جوه تطبيق أندرويد؟ وآخر رقم للتطبيق نفسه
 if(APP&&!navigator.share)navigator.share=async o=>APP.share((o.text||'')+'\n'+(o.url||''));
-const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
+const NET=2; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -137,6 +137,7 @@ function dial(){
  c.on('data',m=>{if(hconn!==c)return;lastMsg=Date.now();
   if(m.t==='old'){store.set('upd',null);setTimeout(checkUpdate,1200)}
   else if(m.t==='you')me=m.id;
+  else if(m.t==='rt'){if(S)GX[S.phase]?.rt?.(m)}
   else if(m.t==='no'||m.t==='bye')fail(m.r);
   else if(m.t==='state'){const f=!S;S=m.S;mine=m.mine||{hand:[]};span=m.span;deadline=Date.now()+m.left;netmsg('');if(f)enter();gotState()}});
  c.on('close',()=>{if(hconn===c)hconn=null});
@@ -174,7 +175,7 @@ function act(id,m){
  if(S.phase==='domino'&&S.dm.stage==='play'&&S.dm.turn===id){if(m.t==='dp'&&dmMoves(id).some(x=>x.t===m.id&&x.s.includes(m.s))){dmPlay(m.id,m.s);return push()}if(m.t==='dd'&&!dmMoves(id).length&&S._dm.bone.length){dmDraw();return push()}}
  if(GX[S.phase]){if(GX[S.phase].act(id,m,p))return push()}
  if(!boss)return;
- if(m.t==='pick'){if(m.game)S.game=m.game;if(m.cat)S.cat=m.cat;if(m.count)S.count=m.count;if(m.dlen!==undefined)S.dlen=m.dlen;for(const k of['bus','pawns'])if(m[k])S[k]=m[k];return push()}
+ if(m.t==='pick'){if(m.game)S.game=m.game;if(m.cat)S.cat=m.cat;if(m.count)S.count=m.count;if(m.dlen!==undefined)S.dlen=m.dlen;for(const k of['bus','pawns','smode','stime','sbots'])if(m[k])S[k]=m[k];return push()}
  if(m.t==='lock'){S.locked=!S.locked;return push()}
  if(m.t==='start'){if(online().length<minP())return;S.players=S.players.filter(x=>x.online);S.players.forEach(x=>x.score=0);for(const k of['tr','sn','sh','dm','_c','_sh','_dm','g','_g','loser','head'])delete S[k];GX[S.game]?(S.phase=S.game,S.gid=(S.gid||0)+1,GX[S.game].start()):({trivia:startTrivia,snakes:startSnakes,shayeb:startShayeb,domino:startDomino})[S.game]();return push()}
  if(m.t==='lobby'){S.phase='lobby';S.players=S.players.filter(x=>x.online);for(const k of['tr','sn','sh','dm','_c','_sh','_dm','g','_g','loser','head'])delete S[k];deadline=0;return push()}
@@ -262,7 +263,7 @@ function render(){if(!S||me===null||!P(me))return;layout();tiles();stage();
 function gotState(){render();syncCalls()}
 /* اللعبة كبيرة والكاميرات شريط، أو العكس. ألعاب الوشوش بتبدأ بالكاميرات كبيرة */
 const faceG=()=>S.phase==='spy'||S.phase==='mafia', bigGame=()=>store.get(faceG()?'viewF':'viewG')??!faceG();
-function layout(){const n=S.players.length,play=S.phase!=='lobby'&&S.phase!=='results',on=play&&bigGame(),R=$('room'),b=$('size'),rows=n>6?2:1,dc=n>5?2:1;R.classList.toggle('play',on);R.classList.toggle('many',n>6);
+function layout(){const n=S.players.length,play=S.phase!=='lobby'&&S.phase!=='results',on=play&&bigGame(),R=$('room'),b=$('size'),rows=n>6?2:1,dc=n>5?2:1;R.classList.toggle('play',on);R.classList.toggle('many',n>6);R.classList.toggle('shoot',S.phase==='shoot');
  R.style.setProperty('--pc',Math.ceil(n/rows));let ph=n>6?60:n>4?72:88;if((S.phase==='snakes'||S.phase==='ludo')&&innerWidth<900)ph=Math.max(ph-8,Math.min(n>6?92:132,(innerHeight-innerWidth-176)/rows)); // اللوحة مربعة، فاللي يفضل من الطول يروح للكاميرات
  R.style.setProperty('--ph',Math.round(ph)+'px');R.style.setProperty('--dc',dc);R.style.setProperty('--dr',Math.ceil(n/dc));R.style.setProperty('--rr',Math.ceil(n/(n<=2?1:n<=8?2:3)));
  b.hidden=!play;b.innerHTML=svg(on?'faces':'size');b.setAttribute('aria-label',on?'كبّر الكاميرات':'كبّر اللعبة');b.title=on?'كبّر الكاميرات':'كبّر اللعبة'}
@@ -440,7 +441,7 @@ addEventListener('resize',()=>{if(S&&me!==null)layout()});
 function ask(t,bs=[['تمام','teal']]){$('dlgt').textContent=t;$('dlgb').textContent='';for(const[l,c,f]of bs){const b=document.createElement('button');b.className='btn '+c;b.textContent=l;b.onclick=()=>{$('dlg').close();f?.()};$('dlgb').append(b)}if(!$('dlg').open)$('dlg').showModal()}
 function invite(){window.SOC.open()}
 $('codebtn').onclick=invite;$('mic').onclick=toggleMic;$('size').onclick=()=>{store.set(faceG()?'viewF':'viewG',!bigGame());render()};$('cam').onclick=toggleCam;
-$('leave').onclick=()=>ask(host?'لو خرجت الغرفة هتتقفل على الكل. تخرج؟':'تخرج من الغرفة؟',[['اخرج','red',()=>{if(host)store.set('host',null);cleanup();show('home');boot()}],['خليني','teal']]);
+$('leave').onclick=()=>(document.pointerLockElement&&document.exitPointerLock(),0)||ask(host?'لو خرجت الغرفة هتتقفل على الكل. تخرج؟':'تخرج من الغرفة؟',[['اخرج','red',()=>{if(host)store.set('host',null);cleanup();show('home');boot()}],['خليني','teal']]);
 $('create').onclick=()=>start(true);
 const digits=s=>s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/\D/g,'');
 $('code').oninput=e=>e.target.value=digits(e.target.value).slice(0,6);
