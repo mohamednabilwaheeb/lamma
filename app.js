@@ -1,5 +1,5 @@
 'use strict';
-const VER=8; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=9; // رقم النسخة: يتغير من tools/release.sh بس
 const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];
@@ -64,7 +64,7 @@ function tune(){const n=Object.keys(calls).length,br=n<4?300e3:n<8?130e3:75e3,sc
 function newPeer(id){const o={debug:1,...CFG.peer};if(CFG.iceServers)o.config={iceServers:CFG.iceServers};const p=id?new Peer(id,o):new Peer(o);
  p.on('disconnected',()=>{if(!left&&peer===p)setTimeout(()=>{if(!p.destroyed&&!left)try{p.reconnect()}catch{}},2500)});p.on('call',c=>onCall(c));return p}
 function netmsg(t){$('net').textContent=t||'';$('net').hidden=!t}
-function fail(t){cleanup();show('home');$('err').textContent=t;busy(false)}
+function fail(t){window.SOC?.clear();cleanup();show('home');$('err').textContent=t;busy(false)}
 function busy(b){for(const i of['create','join','resume'])$(i).disabled=b;$('create').textContent=b?'ثواني بنجهّز الغرفة…':'اعمل غرفة جديدة'}
 function show(v){$('home').hidden=v!=='home';$('room').hidden=v!=='room'}
 let wl;async function wake(){try{wl=await navigator.wakeLock?.request('screen')}catch{}}
@@ -77,7 +77,7 @@ async function start(asHost,c,old){
  await getMedia();realMic=micOn;wake();
  asHost?openHost(c||String(100000+rnd(900000)),old,0):joinRoom(c);
 }
-function enter(){for(const f of['cards.webp','cardback.webp']){const i=new Image();i.src=f;(enter.im=enter.im||[]).push(i)} // ورق الكوتشينة يحمّل بدري
+function enter(){setTimeout(()=>window.SOC?.onEnter(),300);for(const f of['cards.webp','cardback.webp']){const i=new Image();i.src=f;(enter.im=enter.im||[]).push(i)} // ورق الكوتشينة يحمّل بدري
  show('room');busy(false);$('codeshow').textContent=code;try{history.replaceState(null,'','#'+code)}catch{};render()}
 
 /* --- صاحب الغرفة --- */
@@ -436,14 +436,7 @@ addEventListener('resize',()=>{if(S&&me!==null)layout()});
 
 /* ===== أزرار عامة ===== */
 function ask(t,bs=[['تمام','teal']]){$('dlgt').textContent=t;$('dlgb').textContent='';for(const[l,c,f]of bs){const b=document.createElement('button');b.className='btn '+c;b.textContent=l;b.onclick=()=>{$('dlg').close();f?.()};$('dlgb').append(b)}if(!$('dlg').open)$('dlg').showModal()}
-async function invite(){const url=location.origin+location.pathname+'#'+code,text='تعالى العب معانا على لمّة.\nكود الغرفة: '+code;
- if(navigator.share)try{return await navigator.share({title:'لمّة',text,url})}catch(e){if(e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(text+'\n'+url);ask('الدعوة اتنسخت. الصقها لأصحابك.')}catch{ask(text+'\n'+url)}}
-/* لوحة المفاتيح: المساحة تصغر والكاميرات تبقى صف واحد عشان خانات الكتابة تفضل باينة */
-const typing=()=>{const on=$('stage').contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&innerWidth<900;$('room').classList.toggle('typing',on);$('room').style.height=on&&window.visualViewport?visualViewport.height+'px':'';if(on)setTimeout(()=>{scrollTo(0,0);document.activeElement.scrollIntoView({block:'nearest'})},60)};
-// الزرار ميسحبش التركيز من خانة الكتابة، عشان الشاشة متتحركش تحت الصباع قبل ما الدوسة تتسجل
-$('stage').addEventListener('mousedown',e=>{if($('room').classList.contains('typing')&&e.target.closest('button'))e.preventDefault()});
-let tyT;const tySoon=()=>{clearTimeout(tyT);tyT=setTimeout(typing,250)};addEventListener('focusin',e=>e.target.tagName==='INPUT'?typing():tySoon());addEventListener('focusout',tySoon);window.visualViewport?.addEventListener('resize',typing);
+function invite(){window.SOC.open()}
 $('codebtn').onclick=invite;$('mic').onclick=toggleMic;$('size').onclick=()=>{store.set(faceG()?'viewF':'viewG',!bigGame());render()};$('cam').onclick=toggleCam;
 $('leave').onclick=()=>ask(host?'لو خرجت الغرفة هتتقفل على الكل. تخرج؟':'تخرج من الغرفة؟',[['اخرج','red',()=>{if(host)store.set('host',null);cleanup();show('home');boot()}],['خليني','teal']]);
 $('create').onclick=()=>start(true);
@@ -470,7 +463,7 @@ let newVer=0;
 const swReg='serviceWorker'in navigator&&isSecureContext?navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
 async function checkUpdate(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v>VER){newVer=j.v;applyUpdate()}}catch{}}
 async function applyUpdate(){
- if(!newVer||peer||$('create').disabled||/^(name|code)$/.test(document.activeElement?.id))return;
+ if(!newVer||peer||!$('ban').hidden||$('create').disabled||/^(name|code)$/.test(document.activeElement?.id))return;
  const t=store.get('upd');if(t&&t.v===newVer&&Date.now()-t.at<60000)return; // لو السيرفر لسه بيوزّع النسخة، نستنى دقيقة ونجرّب تاني
  store.set('upd',{v:newVer,at:Date.now()});if($('name').value.trim())store.set('name',$('name').value.trim());
  if(/^\d{6}$/.test($('code').value))try{history.replaceState(null,'','#'+$('code').value)}catch{}

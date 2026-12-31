@@ -18,6 +18,9 @@
   <button id="create" class="btn red">اعمل غرفة جديدة</button>
   <p id="err" role="alert"></p>
   <p id="upd" role="status" hidden>اللعبة اتحدّثت لآخر نسخة</p>
+  <section class="friends"></section>
+  <button id="sharegame" class="btn teal">ابعت اللعبة لأصحابك</button>
+  <button id="hideme" class="link"></button>
   <button id="install" class="link">ثبّت التطبيق على جهازك</button>
  </div>
 </main>
@@ -31,6 +34,8 @@
  <section id="tiles" aria-label="اللاعبين"></section>
  <section id="stage"></section>
 </main>
+<div id="ban" role="alert" hidden></div>
+<dialog id="fdlg"><p class="fc">كود الغرفة <b id="fdlgcode"></b></p><section class="friends"></section><div class="row"><button id="sharegame2" class="btn gold">ابعت لينك الغرفة</button><button id="fclose" class="btn teal">تمام</button></div></dialog>
 <dialog id="dlg"><p id="dlgt"></p><div class="row" id="dlgb"></div></dialog>
-<script src="config.js"></script><script src="questions.js"></script><script src="vendor/peerjs.min.js"></script><script src="app.js"></script><script src="games.js"></script>
+<script src="config.js"></script><script src="questions.js"></script><script src="vendor/peerjs.min.js"></script><script src="app.js"></script><script src="games.js"></script><script src="vendor/paho-mqtt-min.js"></script><script src="social.js"></script>
 </body></html>
