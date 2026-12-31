@@ -82,7 +82,7 @@ setInterval(()=>{if(S&&(S.phase==='lobby'||S.phase==='results')&&S.game==='shoot
 var threeP;const loadThree=()=>threeP=threeP||new Promise((ok,no)=>{if(window.THREE)return ok();const s=document.createElement('script');s.src='vendor/three-shoot.min.js';s.onload=ok;s.onerror=()=>{threeP=null;no()};document.head.append(s)});
 
 function shootEngine(root){
- const G=GX.shoot,q=s=>root.querySelector(s),cv=q('canvas'),coarse=matchMedia('(pointer:coarse)').matches||/[?&]touch/.test(location.search);root.classList.toggle('coarse',coarse);
+ const G=GX.shoot,q=s=>root.querySelector(s),cv=q('canvas'),coarse=!!APP||/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer:coarse)').matches;root.classList.toggle('coarse',coarse);
  let T,ren,scene,cam,gun,flash,run=true,ready=false,last=0,lp=0,ammo=20,reload=0,nextShot=0,firing=false,zoom=false,crouch=false,eyeH=1.52,rec=0,bob=0,hp=100,dead=true,back=0,streak=0,q_=coarse?1.35:1.6,slow=0;
  const me_={x:0,z:0,a:0,p:0,c:0},R={},keys={},joy={x:0,y:0,id:null},look={},fx=[],MAG=20;
  const noise=(v=1,f=1400,d=.13)=>{if(!ac||ac.state!=='running'||v<.02)return;const n=ac.sampleRate*d|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource(),g=ac.createGain(),l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=f;s.buffer=b;g.gain.value=.32*v;s.connect(l).connect(g).connect(ac.destination);s.start()};
@@ -137,7 +137,7 @@ function shootEngine(root){
   if(reload&&n>reload){reload=0;ammo=MAG;hud()}if(firing)shoot(n);
   const spd=Math.hypot(...vel),fw=-Math.sin(me_.a)*vel[0]-Math.cos(me_.a)*vel[1],sd=Math.cos(me_.a)*vel[0]-Math.sin(me_.a)*vel[1];ads+=((zoom&&!reload?1:0)-ads)*Math.min(1,dt*13);kick=Math.max(0,kick-dt*9);
   if(spd>1.2&&!dead){stepT+=spd*dt;if(stepT>1.9){stepT=0;noise(crouch?.05:.13,420,.09)}}
-  cam.position.set(me_.x,dead?Math.max(.3,cam.position.y-dt*3):eyeH+Math.sin(bob)*.022*(1-ads*.8),me_.z);cam.rotation.set(me_.p+kick*.006,me_.a,dead?.5:Math.cos(bob/2)*.0035);const fv=(zoom?40:cam.aspect<.8?76:62);cam.fov+=(fv-cam.fov)*Math.min(1,dt*12);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
+  cam.position.set(me_.x,dead&&back?Math.max(.3,cam.position.y-dt*3):eyeH+Math.sin(bob)*.022*(1-ads*.8),me_.z);cam.rotation.set(me_.p+kick*.006,me_.a,dead&&back?.5:Math.cos(bob/2)*.0035);const fv=(zoom?40:cam.aspect<.8?76:62);cam.fov+=(fv-cam.fov)*Math.min(1,dt*12);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
   {const y=((me_.a-(tmp.a??me_.a)+9.42478)%6.28319)-Math.PI,z=me_.p-(tmp.p??me_.p);tmp.a=me_.a;tmp.p=me_.p;sway[0]+=(Math.max(-.05,Math.min(.05,y*.5))-sway[0])*Math.min(1,dt*9);sway[1]+=(Math.max(-.04,Math.min(.04,-z*.5))-sway[1])*Math.min(1,dt*9);
    const h=1-ads,port=cam.aspect<.8,rl=reload?Math.sin(Math.min(1,(1500-(reload-n))/1500)*Math.PI):0,x=(port?.075:.115)*h+Math.cos(bob/2)*.006*h,yy=-.135*h-.098*ads+Math.sin(bob)*.005*h-rl*.07,zz=(-.33*h-.235*ads)+kick*.028;
    tmp.e.set(sway[1]+kick*.02*h-rl*.35+(spd>3.6&&!firing?-.05*h:0),sway[0]+.02*h+(spd>3.6&&!firing?.1*h:0),-rl*.5-sway[0]*.6);tmp.m.compose(tmp.v.set(x,yy,zz),tmp.q.setFromEuler(tmp.e),tmp.s).premultiply(cam.matrixWorld);

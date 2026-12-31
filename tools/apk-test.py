@@ -31,7 +31,7 @@ tap('اخفيني');tap('^name$|اسمك في اللعبة',1);adb('shell','inpu
 adb('shell','input','keyevent','111');time.sleep(1)
 tap('اعمل غرفة',4);shot('3-perm')
 for _ in range(2):tap('While using|Only this time|Allow$|ALLOW',3,3)
-time.sleep(8);shot('4-room');tap('ضرب نار',2);tap('ابدأ اللعب',14);shot('5-game');adb('shell','input','swipe','270','1900','270','1700','1500');time.sleep(1);shot('5b-move')
+time.sleep(8);shot('4-room');tap('ضرب نار',2);tap('ابدأ اللعب',14);shot('5-game');adb('shell','input','swipe','270','1900','270','1700','2500');shot('5b-move');adb('shell','input','swipe','920','2000','900','2000','900');shot('5c-fire')
 adb('shell','input','keyevent','4');time.sleep(2);shot('6-back')
 adb('shell','input','keyevent','4');time.sleep(1)
 adb('shell','input','keyevent','3');time.sleep(2);adb('shell','am','start','-n','com.mohamednabil.lamma/.MainActivity');time.sleep(3);shot('7-return')
