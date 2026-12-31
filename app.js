@@ -1,5 +1,5 @@
 'use strict';
-const VER=11; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=12; // رقم النسخة: يتغير من tools/release.sh بس
 const APP=window.LammaApp||null, APK=1; // جوه تطبيق أندرويد؟ وآخر رقم للتطبيق نفسه
 if(APP&&!navigator.share)navigator.share=async o=>APP.share((o.text||'')+'\n'+(o.url||''));
 const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
