@@ -15,6 +15,7 @@
 - PeerJS (MIT)
 - three.js (MIT)، ومجسم الجندي Vanguard من Mixamo
 - خامات ضرب نار من ambientCG و Poly Haven (CC0)
+- لاعيبة بادل معمولين بـ ara3d (MIT) من بيانات MakeHuman (CC0)، والحركات من CMU Motion Capture (mocap.cs.cmu.edu)
 - رسومات الكوتشينة من ‎@letele/playing-cards (CC0)
 - Eclipse Paho JavaScript (EPL/EDL)
 - خطوط Lalezar و Baloo Bhaijaan 2 (SIL OFL)
