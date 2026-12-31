@@ -1,0 +1,14 @@
+Performing Streamed Install
+Success
+
+['لمّة', 'لمّة', 'العبوا مع بعض وانتو شايفين بعض', 'اسمك في اللعبة', 'عندك كود غرفة؟', 'ادخل', 'اعمل غرفة جديدة', 'أصحابك', 'اكتب اسمك فوق عشان تظهر لأصحابك ويظهرولك.', 'ابعت اللعبة لأصحابك', 'اخفيني عن الأصحاب']
+tap اخفيني -> اخفيني عن الأصحاب
+tap ^name$|اسمك في اللعبة -> اسمك في اللعبة
+tap اعمل غرفة -> اعمل غرفة جديدة
+tap While using|Only this time|Allow$|ALLOW -> While using the app
+tap While using|Only this time|Allow$|ALLOW -> While using the app
+tap ^بادل -> بادل
+start btn [('ابدأ اللعب', 'android.widget.Button', [65, 2159, 1015, 2298], '')]
+fatal: []
+our crash: False pid: 4791
+
