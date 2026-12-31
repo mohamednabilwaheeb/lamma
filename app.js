@@ -1,5 +1,5 @@
 'use strict';
-const VER=9; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=10; // رقم النسخة: يتغير من tools/release.sh بس
 const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];

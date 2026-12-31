@@ -156,3 +156,4 @@ dialog{border:0;border-radius:18px;background:var(--cream);color:var(--dark);pad
 #ban{position:fixed;z-index:60;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));background:var(--cream);color:var(--dark);border:4px solid var(--gold);border-radius:18px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.6)}#ban p{margin:0;text-align:center;font:400 23px/1.3 Lalezar}#ban .row:not(:empty){margin-top:12px}#ban .btn{flex:1}
 #home{justify-content:safe center}
 .fn{justify-items:start}.fn bdi{max-width:100%}.friends li .btn{flex:none}
+#ban p{text-wrap:balance}
