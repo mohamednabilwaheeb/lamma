@@ -157,3 +157,4 @@ dialog{border:0;border-radius:18px;background:var(--cream);color:var(--dark);pad
 #home{justify-content:safe center}
 .fn{justify-items:start}.fn bdi{max-width:100%}.friends li .btn{flex:none}
 #ban p{text-wrap:balance}
+@media(min-width:900px){#room:not(.play) .tile{aspect-ratio:auto;height:min(300px,calc((100dvh - 92px)/var(--rr) - 8px))}}

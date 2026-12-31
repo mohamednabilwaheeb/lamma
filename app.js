@@ -1,5 +1,5 @@
 'use strict';
-const VER=10; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=11; // رقم النسخة: يتغير من tools/release.sh بس
 const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];
@@ -262,7 +262,7 @@ function gotState(){render();syncCalls()}
 const faceG=()=>S.phase==='spy'||S.phase==='mafia', bigGame=()=>store.get(faceG()?'viewF':'viewG')??!faceG();
 function layout(){const n=S.players.length,play=S.phase!=='lobby'&&S.phase!=='results',on=play&&bigGame(),R=$('room'),b=$('size'),rows=n>6?2:1,dc=n>5?2:1;R.classList.toggle('play',on);R.classList.toggle('many',n>6);
  R.style.setProperty('--pc',Math.ceil(n/rows));let ph=n>6?60:n>4?72:88;if((S.phase==='snakes'||S.phase==='ludo')&&innerWidth<900)ph=Math.max(ph-8,Math.min(n>6?92:132,(innerHeight-innerWidth-176)/rows)); // اللوحة مربعة، فاللي يفضل من الطول يروح للكاميرات
- R.style.setProperty('--ph',Math.round(ph)+'px');R.style.setProperty('--dc',dc);R.style.setProperty('--dr',Math.ceil(n/dc));
+ R.style.setProperty('--ph',Math.round(ph)+'px');R.style.setProperty('--dc',dc);R.style.setProperty('--dr',Math.ceil(n/dc));R.style.setProperty('--rr',Math.ceil(n/(n<=2?1:n<=8?2:3)));
  b.hidden=!play;b.innerHTML=svg(on?'faces':'size');b.setAttribute('aria-label',on?'كبّر الكاميرات':'كبّر اللعبة');b.title=on?'كبّر الكاميرات':'كبّر اللعبة'}
 function tiles(){
  const box=$('tiles'),n=S.players.length,c=n<=2?2:n<=3?3:n<=4?4:n<=6?3:n<=8?4:n<=10?5:6,cc=n>8?innerHeight<740?6:4:c;box.style.setProperty('--c',cc);box.style.setProperty('--cd',n<=2?1:n<=8?2:3);const face=(S.phase==='spy'||S.phase==='mafia')&&n>4&&n<7&&innerHeight>780&&innerWidth<900;if(face)box.style.setProperty('--c',2);box.style.setProperty('--ar',face?'3/2':n>4&&n<=6?'4/3':1);
