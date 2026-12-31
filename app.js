@@ -1,8 +1,8 @@
 'use strict';
-const VER=17; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=18; // رقم النسخة: يتغير من tools/release.sh بس
 const APP=window.LammaApp||null, APK=1; // جوه تطبيق أندرويد؟ وآخر رقم للتطبيق نفسه
 if(APP&&!navigator.share)navigator.share=async o=>APP.share((o.text||'')+'\n'+(o.url||''));
-const NET=3; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
+const NET=4; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -176,6 +176,7 @@ function act(id,m){
  if(GX[S.phase]){if(GX[S.phase].act(id,m,p))return push()}
  if(!boss)return;
  if(m.t==='pick'){if(m.game)S.game=m.game;if(m.cat)S.cat=m.cat;if(m.count)S.count=m.count;if(m.dlen!==undefined)S.dlen=m.dlen;for(const k of['bus','pawns','smode','stime','sbots','pmode','pset','plev'])if(m[k])S[k]=m[k];return push()}
+ if(m.t==='char'){if(Number.isInteger(m.i)&&m.i>=0&&m.i<6){(S.chars=S.chars||{})[id]=m.i;push()}return}
  if(m.t==='lock'){S.locked=!S.locked;return push()}
  if(m.t==='start'){if(online().length<minP())return;S.players=S.players.filter(x=>x.online);S.players.forEach(x=>x.score=0);for(const k of['tr','sn','sh','dm','_c','_sh','_dm','g','_g','loser','head'])delete S[k];GX[S.game]?(S.phase=S.game,S.gid=(S.gid||0)+1,GX[S.game].start()):({trivia:startTrivia,snakes:startSnakes,shayeb:startShayeb,domino:startDomino})[S.game]();return push()}
  if(m.t==='lobby'){S.phase='lobby';S.players=S.players.filter(x=>x.online);for(const k of['tr','sn','sh','dm','_c','_sh','_dm','g','_g','loser','head'])delete S[k];deadline=0;return push()}
@@ -300,6 +301,7 @@ function stage(){
   ${host&&S.game==='domino'?`<div class="chips">${[[0,'دور واحد'],[101,'لحد 101 نقطة']].map(([v,t])=>`<button class="chip ${(S.dlen||0)===v?'sel':''}" data-a="dlen" data-v="${v}">${t}</button>`).join('')}</div>${S.players.length>4?'<p>4 بيلعبوا والباقي بيتفرج، والكسبان يكمل مع اللي عليهم الدور.</p>':'<p>7 أحجار لكل لاعب، واللي مش معاه يسحب من الباقي.</p>'}`:''}
   ${host&&S.game==='shayeb'?'<p>ارمي الأجواز واسحب ورقة من اللي جنبك. اللي يفضل معاه الشايب في الآخر يخسر.</p>':''}
   ${host&&GX[S.game]?`${GX[S.game].opts?`<div class="chips">${GX[S.game].opts().map(([k,v,t,on])=>`<button class="chip ${on?'sel':''}" data-a="opt" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`:''}<p>${GX[S.game].info}</p>`:''}
+  ${GX[S.game]?.picker?.()||''}
   ${host?`<button class="btn red" data-a="start">ابدأ اللعب</button><div class="row"><button class="btn teal" style="flex:1" data-a="invite">ادعي أصحابك</button><button class="btn gold" data-a="lock">${S.locked?'افتح الغرفة':'اقفل الغرفة'}</button></div>`:''}
   <p>${S.players.length===1?'لسه مفيش حد غيرك. ابعت الكود لأصحابك.':'في الغرفة '+S.players.length+' من '+MAX+(S.locked?' والغرفة مقفولة على اللي فيها':'')}</p></div>`}
  else if(S.phase==='trivia'){const t=S.tr,mine=t.stage==='reveal'?t.picks[me]:pickLocal===t.n?pickI:undefined,done=t.answered.includes(me)||mine!==undefined;
@@ -320,7 +322,7 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
  if(a==='ans'){pickLocal=S.tr.n;pickI=+v;send({t:'ans',n:S.tr.n,i:+v});if(!host)render()}
  else if(a==='roll')send({t:'roll'});else if(a==='card'){S.sh.hover===+v?send({t:'draw',i:+v}):send({t:'hov',i:+v})}else if(a==='dtile'){if(!e.detail)tapStone(v)}else if(a==='dd'){if(!e.detail)send({t:'dd'})}else if(a==='dside')dropOn(v);
  else if(a==='take')send({t:'draw',i:S.sh.hover});
- else if(a==='gx')GX[S.phase]?.click?.(b.dataset,b);else if(a==='opt')send({t:'pick',[b.dataset.k]:+v});
+ else if(a==='gx')GX[S.phase]?.click?.(b.dataset,b);else if(a==='char')send({t:'char',i:+v});else if(a==='opt')send({t:'pick',[b.dataset.k]:+v});
  else if(a==='start'&&online().length<minP())ask('اللعبة دي محتاجة '+(minP()===2?'لاعبين':minP()+' لاعبين')+' على الأقل.');else if(a==='invite')invite();else if(a==='game')send({t:'pick',game:v});else if(a==='cat')send({t:'pick',cat:v});else if(a==='dlen')send({t:'pick',dlen:+v});else if(a==='count')send({t:'pick',count:+v});
  else send({t:a})});
 /* ترابيزة الشايب */

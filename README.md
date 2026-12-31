@@ -21,3 +21,5 @@
 - خطوط Lalezar و Baloo Bhaijaan 2 (SIL OFL)
 
 </div>
+
+شخصيات البادل: Microsoft Rocketbox (ترخيص MIT، النص في padel/LICENSE-Rocketbox.txt)، متعدّلة الملابس، والحركات من الموديلات السابقة (CMU mocap).

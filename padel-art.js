@@ -1,6 +1,6 @@
 'use strict';
 /* شكل «بادل» الواقعي: ملعب بمقاسات حقيقية (زجاج، شبك، نجيلة زرقا)، ولاعيبة بشر بملامحهم ومضارب محسوبة ضربتها بالجسم كله */
-const PART=(()=>{let T,A,loadP;const NAMES=['karim','omar','ziad','hassan'];
+const PART=(()=>{let T,A,loadP;const NAMES=['p0','p1','p2','p3','p4','p5'];
  const load=()=>loadP=loadP||(async()=>{T=THREE;const tl=new T.TextureLoader(),t=(n,srgb)=>tl.loadAsync('shoot/'+n+'.webp').then(x=>{x.wrapS=x.wrapT=T.RepeatWrapping;if(srgb)x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;return x});
   const[c,cn,sky]=await Promise.all([t('concrete',1),t('concrete_n'),t('sky',1)]);sky.mapping=T.EquirectangularReflectionMapping;A={c,cn,sky,m:{}};return A})().catch(e=>{loadP=null;throw e});
  const model=i=>A.m[i]=A.m[i]||new T.GLTFLoader().loadAsync('padel/'+NAMES[i]+'.glb').catch(e=>{delete A.m[i];throw e});
@@ -70,6 +70,8 @@ const PART=(()=>{let T,A,loadP;const NAMES=['karim','omar','ziad','hassan'];
   const g=T.cloneSkinned(src.scene),b={},mats=[];const cloth=(m,k)=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(objectNormal)*'+k.toFixed(6)+';')};m.customProgramCacheKey=()=>'c'+k.toFixed(6)};
   g.updateWorldMatrix(true,true);g.traverse(o=>{if(o.isBone)b[o.name.replace(/^mixamorig:?/,'')]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const m=o.material=o.material.clone();mats.push(m);m.envMapIntensity=.7;const n=m.name||'';
     let sc=1;if(o.isSkinnedMesh){const B0=o.skeleton.bones[0];mm.multiplyMatrices(B0.matrixWorld,o.skeleton.boneInverses[0]).multiply(o.bindMatrix);sc=Math.cbrt(Math.abs(mm.determinant()))||1}
+    if(n==='Team body'){const tc=new T.Color(col);m.onBeforeCompile=s=>{s.uniforms.uTeam={value:tc};s.fragmentShader='uniform vec3 uTeam;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n vec3 kit=texture2D(emissiveMap,vEmissiveMapUv).rgb;float sh=pow(kit.g,.4545)*1.275;kit.g=pow(kit.g,.4545);sh=pow(sh,2.2);diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*sh,step(.5,kit.r));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.021,.028)*sh*1.6,step(.5,kit.b));')};m.customProgramCacheKey=()=>'kit'+col}
+    if(n==='Hair'){m.alphaToCoverage=true;m.alphaTest=.3}
     if(n==='Skin'&&o.isSkinnedMesh){tuck(o,sc);m.onBeforeCompile=s=>{s.vertexShader='attribute float aIn;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed-=normalize(objectNormal)*aIn*'+(.022/sc).toFixed(6)+';')};m.customProgramCacheKey=()=>'in'+sc.toFixed(5)}
     if(/^Football shirt$/.test(n)){m.color.set(col);cloth(m,.017/sc)}else if(/collar/.test(n)){m.color.set('#f1f1ec');cloth(m,.0185/sc)}else if(/shorts/i.test(n)){if(!/waist/.test(n))m.color.set(dark?'#fff':'#e9e9e9');cloth(m,.004/sc)}else if(/sock/i.test(n))cloth(m,.008/sc);else if(/^Skin/.test(n)){m.roughness=Math.min(m.roughness,.62);m.envMapIntensity=.6}if(/Eye|laces|Watch|band|collar|midsole|outsole/.test(n)||(n==='Skin details'))o.castShadow=false}});
   const root=new T.Group();root.add(g);const mx=new T.AnimationMixer(g),ac={};for(const c of src.animations){const a=ac[c.name]=mx.clipAction(c);a.play();a.setEffectiveWeight(c.name==='Fighting stance'?1:0)}const N=['Fighting stance','Run','Walk backwards','Strafe left','Strafe right','Cheer','Idle'],W=[1,0,0,0,0,0,0];
