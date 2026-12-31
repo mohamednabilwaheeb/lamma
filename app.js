@@ -1,5 +1,5 @@
 'use strict';
-const VER=20; // رقم النسخة: يتغير من tools/release.sh بس
+const VER=21; // رقم النسخة: يتغير من tools/release.sh بس
 const APP=window.LammaApp||null, APK=1; // جوه تطبيق أندرويد؟ وآخر رقم للتطبيق نفسه
 if(APP&&!navigator.share)navigator.share=async o=>APP.share((o.text||'')+'\n'+(o.url||''));
 const NET=4; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
@@ -63,8 +63,9 @@ function tune(){const n=Object.keys(calls).length,br=n<4?300e3:n<8?130e3:75e3,sc
   if(s.track.kind==='video'){p.encodings[0].maxBitrate=br;p.encodings[0].scaleResolutionDownBy=sc}else p.encodings[0].maxBitrate=24e3;s.setParameters(p).catch(()=>{})}}
 
 /* ===== الاتصال ===== */
-const TU=window.LAMMA_TURN;if(TU?.username&&TU?.password){const c={username:TU.username.trim(),credential:TU.password.trim()},h='standard.relay.metered.ca';
- CFG.iceServers=[{urls:['stun:stun.relay.metered.ca:80','stun:stun.l.google.com:19302']},...[`turn:${h}:80`,`turn:${h}:80?transport=tcp`,`turn:${h}:443`,`turns:${h}:443?transport=tcp`].map(urls=>({urls,...c}))]}
+const TU=window.LAMMA_TURN;if(TU?.username&&TU?.password){const c={username:TU.username.trim(),credential:TU.password.trim()},
+ m=(TU.server||'standard.relay.metered.ca').trim().replace(/^turns?:\/*/,'').replace(/[?\/].*$/,'').split(':'),h=m[0],ports=[...new Set([+m[1]||3478,80,443])];
+ CFG.iceServers=[{urls:'stun:stun.l.google.com:19302'},...ports.flatMap(p=>[`turn:${h}:${p}`,`turn:${h}:${p}?transport=tcp`]),`turns:${h}:443?transport=tcp`].map(x=>typeof x==='string'?{urls:x,...c}:x)}
 function newPeer(id){const o={debug:1,...CFG.peer};if(CFG.iceServers)o.config={iceServers:CFG.iceServers};const p=id?new Peer(id,o):new Peer(o);
  p.on('disconnected',()=>{if(!left&&peer===p)setTimeout(()=>{if(!p.destroyed&&!left)try{p.reconnect()}catch{}},2500)});p.on('call',c=>onCall(c));return p}
 function netmsg(t){$('net').textContent=t||'';$('net').hidden=!t}
