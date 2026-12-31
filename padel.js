@@ -103,7 +103,7 @@ const PADEL_HTML=`<div class="fps gxp pd"><canvas></canvas><div class="hud"><div
 
 function padelEngine(root){
  const G=GX.padel,q=s=>root.querySelector(s),cv=q('canvas'),coarse=!!APP||/Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(pointer:coarse)').matches;root.classList.toggle('coarse',coarse);
- let T,ren,scene,cam,C,ball,mark,ring,land,run=true,ready=false,last=0,lp=0,q_=coarse?1.35:1.6,lvl=0,slow=0,lastMsg='';
+ let shotK,cpos={},clook={},shotStage,shotAt=0,blobT,bshadow,trail,hist=[],T,ren,scene,cam,C,ball,mark,ring,land,run=true,ready=false,last=0,lp=0,q_=coarse?2:2,lvl=0,slow=0,lastMsg='';
  const U=[],keys={},joy={x:0,y:0,id:null},drag={},offs=[];let me_=-2,sd=1;
  const B={b:null,n:0,by:-1,bn:0,serving:false,acc:0,off:null,ofT:0,mine:0,dead:false};let toss=null,intent=null,plan=null,planAt=0,camX=0,camZ=0,cheerT=0,path=null,vel=[0,0];
  const tm=i=>S.g.pl[i].team,side=i=>G.side(tm(i));
@@ -115,8 +115,11 @@ function padelEngine(root){
  let tipT=0;const tip=t=>{const e=q('.tip');e.textContent=t;show(e,'on',900)};
  const rest=()=>new Promise(r=>setTimeout(r,30));
  async function build(){const g=S.g;await rest();if(!run)return;scene=new T.Scene();C=PART.court(scene,ren);cam=new T.PerspectiveCamera(42,1,.1,220);ball=PART.ballM();ball.visible=false;scene.add(ball);
+ blobT=PART.cv(128,128,c=>{const g=c.createRadialGradient(64,64,4,64,64,62);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.45,'rgba(0,0,0,.28)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,128,128)});
+ bshadow=new T.Mesh(new T.PlaneGeometry(.22,.22).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false}));scene.add(bshadow);
+ trail=Array.from({length:10},(_,i)=>{const m=new T.Mesh(new T.SphereGeometry(PB.R*(1-i*.075),8,6),new T.MeshBasicMaterial({color:'#e6ff5a',transparent:true,opacity:.34*(1-i/10),depthWrite:false}));m.visible=false;scene.add(m);return m});
   const rg=(a,b_,c,o)=>{const x=new T.RingGeometry(a,b_,40);x.rotateX(-Math.PI/2);const m=new T.Mesh(x,new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}));m.position.y=.012;m.visible=false;m.renderOrder=1;scene.add(m);return m};mark=rg(.36,.4,'#fff',.55);ring=rg(.94,1,'#ffe14d',.9);land=rg(0,.13,'#eaff5a',.75);
-  for(let i=0;i<g.pl.length;i++){const p=g.pl[i],t=p.team;const s=await PART.athlete(p.ch,G.TC[t],t===0);await rest();if(!run)return;scene.add(s.root);const nm=G.nm(i),c=PART.cv(256,56,c=>{c.font='700 32px Baloo,sans-serif';c.textAlign='center';c.textBaseline='middle';const k=Math.min(240,c.measureText(nm).width+34);c.fillStyle='rgba(12,12,12,.6)';c.beginPath();c.roundRect(128-k/2,6,k,44,9);c.fill();c.fillStyle=G.TC[t];c.fillRect(128-k/2,44,k,6);c.fillStyle='#fff';c.fillText(nm,128,27)}),tag=new T.Sprite(new T.SpriteMaterial({map:c,transparent:true,depthWrite:false}));tag.scale.set(.9,.197,1);tag.renderOrder=6;scene.add(tag);U[i]={s,tag,nm,x:0,z:side(i)*7,buf:[],vx:0,vz:0,step:0}}
+  for(let i=0;i<g.pl.length;i++){const p=g.pl[i],t=p.team;const s=await PART.athlete(p.ch,G.TC[t],t===0);await rest();if(!run)return;scene.add(s.root);const nm=G.nm(i),c=PART.cv(256,56,c=>{c.font='700 32px Baloo,sans-serif';c.textAlign='center';c.textBaseline='middle';const k=Math.min(240,c.measureText(nm).width+34);c.fillStyle='rgba(12,12,12,.6)';c.beginPath();c.roundRect(128-k/2,6,k,44,9);c.fill();c.fillStyle=G.TC[t];c.fillRect(128-k/2,44,k,6);c.fillStyle='#fff';c.fillText(nm,128,27)}),tag=new T.Sprite(new T.SpriteMaterial({map:c,transparent:true,depthWrite:false}));tag.scale.set(.9,.197,1);const blob=new T.Mesh(new T.PlaneGeometry(1.05,1.05).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false}));scene.add(blob);tag.renderOrder=6;scene.add(tag);U[i]={s,tag,nm,blob,x:0,z:side(i)*7,buf:[],vx:0,vz:0,step:0}}
   who()}
  function who(){const m=G.idx(me);if(m===me_)return;me_=m;sd=m>=0?side(m):1;C?.ends[sd].near(true);C?.ends[-sd].near(false);camX=m>=0?U[m]?.x||0:0;root.classList.toggle('watch',m<0)}
  /* الشبكة */
@@ -156,13 +159,17 @@ function padelEngine(root){
   if(B.b){const want=Math.floor((n-B.t)/1000/PB.DT);let k=Math.min(80,want-B.acc);if(want-B.acc>80)B.acc=want-80;while(k-->0){B.acc++;const v=Math.hypot(B.b.vx,B.b.vy,B.b.vz),e=PB.step(B.b);if(e){const w=Math.min(1,v/16)*vol(B.b);if(e.includes('g')&&v>1){if(Math.sign(B.b.z)!==side(B.by))B.bn++;S_.g(w);land.visible=false}if(e.includes('w'))S_.w(w);if(e.includes('f'))S_.f(w);if(/[nc]/.test(e))S_.n(w)}}
    ball.visible=true;ball.position.set(B.b.x,B.b.y,B.b.z);if(B.off){const f=1-(n-B.ofT)/130;if(f<=0)B.off=null;else ball.position.addScaledVector(B.off,f*f)}const r=dt/PB.R*.35;ball.rotation.x+=B.b.vz*r;ball.rotation.z-=B.b.vx*r;ball.scale.setScalar(cam.aspect<.8?1.35:1.15)}
   else{const s=toss?toss.i:g.stage==='serve'?G.server():-1;if(s>=0){const u=U[s],d=side(s),t=toss?(n-toss.t)/1000:0;ball.visible=true;const y=t<.45?1.03-4.9*t*t:.04+5.6*(t-.45)-4.9*(t-.45)**2;ball.position.set(u.x+d*(toss?.45:.1),toss?Math.max(.03,y):1.03,u.z-d*(toss?.25:.42))}else ball.visible=false}
+  /* ضل الكورة وأثرها */
+  bshadow.visible=ball.visible;if(ball.visible){bshadow.position.set(ball.position.x,.01,ball.position.z);bshadow.scale.setScalar(1+ball.position.y*.15);bshadow.material.opacity=Math.max(.25,1-ball.position.y*.28)}
+  if(B.b&&ball.visible){hist.unshift(ball.position.clone());hist.length=Math.min(hist.length,11)}else hist.length=0;
+  trail.forEach((m,i)=>{const p=hist[i+1],q=hist[i];m.visible=!!p&&q.distanceTo(p)>.07&&q.distanceTo(p)<1.2;if(m.visible)m.position.lerpVectors(q,p,.6)});
   /* خطة الوصول للكورة */
   const live=B.b&&!B.pt&&g.stage==='rally';if(live&&me_>=0&&tm(B.by)!==tm(me_)&&n-planAt>90){planAt=n;plan=PB.plan(B.b,B.bn,U[me_],sd,4.7,B.serving);if(plan)plan.at=n+plan.t*1000}if(!live||me_<0||tm(B.by)===tm(me_))plan=null;
   if(me_>=0){moveMe(dt,n);if(n-lp>60){lp=n;send_({t:'pp',x:Math.round(U[me_].x*100),z:Math.round(U[me_].z*100)})}
    if(intent&&live&&tm(B.by)!==tm(me_)){const u=U[me_],b=B.b,d=Math.hypot(b.x-u.x,b.z-u.z),vn=(b.x-u.x)*b.vx+(b.z-u.z)*b.vz,can=d<1.55&&b.y<2.95&&Math.sign(b.z)===sd&&(!B.serving||B.bn>0);if(can&&(vn>=0||d<.85||plan&&plan.at-n<15))strike();else if(n-intent.t>1100)intent=null}}
   for(let i=0;i<U.length;i++){const u=U[i],d=side(i),ox=u.px??u.x,oz=u.pz??u.z;if(i!==me_){if(u.buf.length){const b=u.buf,t=n-110;while(b.length>2&&b[1].t<=t)b.shift();const a=b[0],c=b[1]||a,k=a===c?1:Math.max(0,Math.min(1,(t-a.t)/(c.t-a.t||1)));const X=a.x+(c.x-a.x)*k,Z=a.z+(c.z-a.z)*k,D=Math.hypot(X-u.x,Z-u.z),m=u.walk>n-500?5.2*dt:Math.max(7*dt,D*Math.min(1,dt*14));if(D>m){u.x+=(X-u.x)/D*m;u.z+=(Z-u.z)/D*m}else{u.x=X;u.z=Z}}else if(u.walk){const dx=u.tx-u.x,dz=u.tz-u.z,D=Math.hypot(dx,dz),m=4.4*dt;if(D>m){u.x+=dx/D*m;u.z+=dz/D*m}}}
    u.px=u.x;u.pz=u.z;if(dt>0){const k=Math.min(1,dt*9);u.vx+=(Math.max(-6,Math.min(6,(u.x-ox)/dt))-u.vx)*k;u.vz+=(Math.max(-6,Math.min(6,(u.z-oz)/dt))-u.vz)*k}
-   const s=u.s;s.root.position.set(u.x,0,u.z);s.root.rotation.y=d>0?Math.PI:0;s.look=ball.visible?ball.position:null;
+   const s=u.s;/* نطة خفيفة وقت ما الخصم يضرب */let hy=0;if(live&&tm(B.by)!==tm(i)){if(u.seen!==B.by+':'+B.t){u.seen=B.by+':'+B.t;u.hop=n}const t=(n-u.hop)/240;if(t<1&&!s.swing)hy=Math.sin(Math.PI*t)*.075}s.root.position.set(u.x,hy,u.z);if(u.blob)u.blob.position.set(u.x,.008,u.z);s.root.rotation.y=d>0?Math.PI:0;s.look=ball.visible?ball.position:null;
    /* تحضير الضربة قبل وصول الكورة */
    if(!s.swing&&!(toss?.i===i)){let p=0;if(live&&tm(B.by)!==tm(i)){const pl=i===me_?plan:(u.pt=u.pt&&n-u.pt<140?u.pt:(u.pln=PB.plan(B.b,B.bn,u,d,4.6,B.serving),u.pln&&(u.pln.at=n+u.pln.t*1000),n),u.pln);if(pl){const mate=U.find((o,j)=>j!==i&&tm(j)===tm(i)),dd=o=>Math.hypot(pl.x-o.x,pl.z-o.z),near=!mate||dd(u)<=dd(mate)+.1;const lt=(pl.at-n)/1000;if(near||(i===me_&&intent)){p=Math.max(0,Math.min(1,(.95-lt)/.4));if(p>0){const kd=i===me_&&intent?intent.kind:Math.abs(pl.z)<4.2?'vol':'drive';const nk=s.pick(kd,[(pl.x-u.x)*d,pl.y]);if(s.prep<.3||nk==='sm')s.kind=nk}}}}s.prep+=(p-s.prep)*Math.min(1,dt*12)}
    if(toss?.i===i&&n-toss.t<620){s.kind='sv';s.prep=Math.min(1,(n-toss.t)/260)}s.cheer+=((cheerT&&cheerT-1===tm(i)?1:0)-s.cheer)*Math.min(1,dt*6);
@@ -171,7 +178,15 @@ function padelEngine(root){
   /* علامات المساعدة */
   if(me_>=0){mark.visible=true;mark.position.set(U[me_].x,.012,U[me_].z);const on=plan&&live&&(mineBall()||intent);ring.visible=!!on;if(on){const lt=Math.max(0,(plan.at-n)/1000);ring.position.set(plan.x,.014,plan.z);ring.scale.setScalar(.22+Math.min(1.4,lt)*.95);ring.material.color.set(lt<.42&&lt>.12?'#4dff7a':'#ffe14d')}}else mark.visible=ring.visible=false;
   /* الكاميرا */
-  const por=cam.aspect<.8,m=me_>=0?U[me_]:{x:(B.b?.x||0)*.4,z:7};camX+=((por?m.x*.8:m.x*.42)-camX)*Math.min(1,dt*4);const cz=Math.max(11.4,Math.abs(m.z)+(por?6.6:6.3));camZ+=(cz-(camZ||cz))*Math.min(1,dt*3);if(!camZ)camZ=cz;const hh=me_<0?6.2:por?5.1:4.3;cam.position.set(camX*(por?1:1),hh,sd*(camZ+(me_<0?3:0)));cam.lookAt(camX*(por?.72:.6),por?.35:.55,sd*(por?.6:.2));const fv=por?60:cam.aspect>1.9?35:41;if(cam.fov!==fv){cam.fov=fv;cam.updateProjectionMatrix()}
+  const por=cam.aspect<.8,m=me_>=0?U[me_]:{x:(B.b?.x||0)*.4,z:7};camX+=((por?m.x*.8:m.x*.42)-camX)*Math.min(1,dt*4);const cz=Math.max(por?10.4:11,Math.abs(m.z)+(por?5.4:6));camZ+=(cz-(camZ||cz))*Math.min(1,dt*3);if(!camZ)camZ=cz;const hh=me_<0?5.6:por?3.9:3.8;
+  let px=camX,py=hh,pz=sd*(camZ+(me_<0?3:0)),lx=camX*(por?.72:.6),ly=por?.3:.7,lz=sd*(por?-.4:-.2),fv=por?58:cam.aspect>1.9?33:39,sp=4.5;
+  q('.cover').classList.toggle('tv',g.stage==='count');
+  /* لقطة تلفزيون قريبة: قبل الماتش على كل لاعب، وبعد النقطة على المرسل */
+  if(g.stage!==shotStage){shotStage=g.stage;shotAt=n}
+  const t=(n-shotAt)/1000,intro=g.stage==='count',after=g.stage==='point'&&t>.5;
+  if(intro||after){const k=intro?Math.floor(t/1.5)%U.length:G.server(),u=U[k],d=side(k),tt=intro?(t%1.5):t;px=u.x+d*(.8-tt*.25);py=1.7;pz=u.z-d*(por?3.6:2.9);lx=u.x;ly=por?1.3:1.35;lz=u.z;fv=por?40:28;if(intro&&shotK!==k){shotK=k;cpos={};clook={};cam.fov=fv}sp=6;u.tag.visible=false}
+  cpos.x??=px;const c=Math.min(1,dt*sp);cpos.x+=(px-cpos.x)*c;cpos.y=(cpos.y??py)+(py-(cpos.y??py))*c;cpos.z=(cpos.z??pz)+(pz-(cpos.z??pz))*c;clook.x=(clook.x??lx)+(lx-(clook.x??lx))*c;clook.y=(clook.y??ly)+(ly-(clook.y??ly))*c;clook.z=(clook.z??lz)+(lz-(clook.z??lz))*c;
+  cam.position.set(cpos.x,cpos.y,cpos.z);cam.lookAt(clook.x,clook.y,clook.z);const nf=cam.fov+(fv-cam.fov)*c;if(Math.abs(nf-cam.fov)>.01){cam.fov=nf;cam.updateProjectionMatrix()}
   const gap=ts-wasT;wasT=ts;heavy=heavy*.6+(gap<9000?gap:0)*.4;if(heavy>160&&lvl<2)low();
   ren.render(scene,cam)}
  const slowT=setInterval(()=>{if(!ready||!S||S.phase!=='padel'||!S.g.pl)return;const g=S.g,left=Math.max(1,Math.ceil((deadline-Date.now())/1000)),c=q('.cover'),mySv=g.stage==='serve'&&me_>=0&&G.server()===me_;

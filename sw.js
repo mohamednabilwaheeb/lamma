@@ -1,4 +1,4 @@
-const C='lamma-18';
+const C='lamma-19';
 const F=['./','index.html','style.css','app.js','games.js','social.js','shoot.js','shoot-art.js','padel.js','padel-art.js','vendor/paho-mqtt-min.js','config.js','questions.js','vendor/peerjs.min.js','manifest.webmanifest','icon-192.png','cards.webp','cardback.webp','padel/p0.webp','padel/p1.webp','padel/p2.webp','padel/p3.webp','padel/p4.webp','padel/p5.webp'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith('lamma-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
