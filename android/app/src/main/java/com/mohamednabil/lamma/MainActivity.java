@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
       if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
         runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2));
     }
-    @JavascriptInterface public void notify(String text) {
+    @JavascriptInterface public void ring(String text) {
       NotificationManager m = getSystemService(NotificationManager.class);
       Notification.Builder n;
       if (Build.VERSION.SDK_INT >= 26) { m.createNotificationChannel(new NotificationChannel("inv", "دعوات اللعب", NotificationManager.IMPORTANCE_HIGH)); n = new Notification.Builder(MainActivity.this, "inv"); }

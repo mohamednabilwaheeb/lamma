@@ -1,5 +1,7 @@
 'use strict';
 const VER=11; // رقم النسخة: يتغير من tools/release.sh بس
+const APP=window.LammaApp||null, APK=1; // جوه تطبيق أندرويد؟ وآخر رقم للتطبيق نفسه
+if(APP&&!navigator.share)navigator.share=async o=>APP.share((o.text||'')+'\n'+(o.url||''));
 const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];
@@ -445,10 +447,16 @@ $('code').oninput=e=>e.target.value=digits(e.target.value).slice(0,6);
 $('join').onclick=()=>{const c=digits($('code').value);if(c.length!==6)return $('err').textContent='كود الغرفة 6 أرقام.';start(false,c)};
 $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
 let bip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e});
-const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;$('install').hidden=!!standalone;
-$('install').onclick=()=>{if(bip){bip.prompt();bip=null;return}
+const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone, droid=/Android/.test(navigator.userAgent), getApk=()=>{location.href=location.origin+location.pathname.replace(/[^/]*$/,'')+'lamma.apk'};
+let oldApp=false;try{oldApp=!!APP&&APP.version()<APK}catch{}
+$('install').hidden=APP?!oldApp:!!standalone;$('install').textContent=oldApp?'فيه نسخة أحدث من التطبيق. نزّلها':droid?'نزّل تطبيق أندرويد (APK)':'ثبّت التطبيق على جهازك';
+$('install').onclick=()=>{if(droid)return ask('بعد التنزيل افتح الملف ودوس «تثبيت». لو الموبايل سألك، اسمح بالتثبيت من المتصفح.',[['نزّل','red',getApk],['رجوع','teal']]);
+ if(bip){bip.prompt();bip=null;return}
  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  ask(ios?'على الآيفون: افتح الصفحة من سفاري، دوس على زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية».':'من قايمة المتصفح (التلات نقط) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')};
+/* التطبيق بينادي دول: زرار الرجوع، وفتح لينك غرفة */
+window.lammaBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(S){$('leave').click();return true}return false};
+window.lammaCode=c=>{if(!S&&/^\d{6}$/.test(c))$('code').value=c};
 function boot(){busy(false);$('name').value=$('name').value||store.get('name')||'';const h=/^#(\d{6})$/.exec(location.hash);if(h)$('code').value=h[1];
  const o=store.get('host'),r=$('resume');r.hidden=!(o&&Date.now()-o.at<6e5);if(!r.hidden){r.textContent='ارجع لغرفتك '+o.code;r.onclick=()=>start(true,o.code,o)}}
 addEventListener('hashchange',()=>{if(!S)boot()});

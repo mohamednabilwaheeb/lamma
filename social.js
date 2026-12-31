@@ -12,7 +12,7 @@ window.SOC=(()=>{
  const dec=async(k,s)=>{const b=un(s);return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))))};
  const shared=async p=>crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('raw',un(p),{name:'ECDH',namedCurve:'P-256'},false,[])},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
  const myName=()=>store.get('name')||'';
- const status=()=>hide||!myName()||(document.hidden&&matchMedia('(pointer:coarse)').matches)?'off':S?'room':'on';
+ const status=()=>hide||!myName()||(document.hidden&&!APP&&matchMedia('(pointer:coarse)').matches)?'off':S?'room':'on';
  const save=()=>{const l=Object.entries(F).sort((a,b)=>b[1].t-a[1].t).slice(0,150);for(const k in F)if(!l.some(x=>x[0]===k))delete F[k];store.set('friends',F)};
  const pay=s=>enc(appKey,{n:hide?'':myName().slice(0,14),s,t:Date.now(),k:pub});
  function out(topic,body,retained=false,qos=1){for(const c of cl)if(c.up)try{const m=new Paho.Message(body);m.destinationName=T+topic;m.retained=retained;m.qos=qos;c.send(m)}catch{}}
@@ -53,7 +53,7 @@ window.SOC=(()=>{
  async function post(u,o){const f=F[u];if(!f)return;out('i/'+u,JSON.stringify({k:pub,c:await enc(await shared(f.k),{...o,n:myName(),t:Date.now(),x:Math.random().toString(36).slice(2)})}),o.a==='inv'&&!live(f))}
  const live=f=>f.s!=='off'&&Date.now()-f.t<LIVE;
  async function invite(u){sent[u]=Date.now();draw();setTimeout(draw,15500);if(F[u]&&!live(F[u])){outbox[u]={c:code,t:Date.now()};$('fdlg').open&&$('fdlg').close();note(`<bdi>${esc(F[u].n)}</bdi> مش أونلاين. الدعوة هتوصل أول ما اللعبة تتفتح عنده وإنت لسه في الغرفة.`,[['ابعت اللينك','gold',()=>$('sharegame').onclick()],['تمام','teal']],14000)}
-  await post(u,{a:'inv',c:code});if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
+  await post(u,{a:'inv',c:code});if(APP)APP.askNotify();else if('Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}
  /* نلعب: لو إنت في غرفة بيدعيه ليها، ولو لأ بيعمل غرفة جديدة ويدعيه */
  function play(u){if(S)return invite(u);pend.add(u);start(true).then(()=>{if(!local)pend.clear()})}
  function onEnter(){for(const u of pend)invite(u);pend.clear();presence()}
@@ -61,7 +61,8 @@ window.SOC=(()=>{
  let bT;function note(h,bs=[],ms=6000){const b=$('ban');b.innerHTML=`<p>${h}</p><div class="row"></div>`;for(const[l,c,f]of bs){const x=document.createElement('button');x.className='btn '+c;x.textContent=l;x.onclick=()=>{b.hidden=true;clearInterval(rT);f?.()};b.lastChild.append(x)}b.hidden=false;clearTimeout(bT);bT=setTimeout(()=>{b.hidden=true;clearInterval(rT)},ms)}
  let rT;function ring(u,n,c){note(`<bdi>${esc(n)}</bdi><br>يلا نلعب!`,[['ادخل','red',()=>{const go=()=>{if(S){if(host)store.set('host',null);cleanup();show('home')}$('code').value=c;start(false,c)};S?ask('هتخرج من الغرفة اللي إنت فيها. تمام؟',[['اخرج وادخل عنده','red',go],['خليني','teal']]):go()}],['مش دلوقتي','teal',()=>post(u,{a:'no'})]],45000);
   clearInterval(rT);let k=0;const r=()=>{beep([659,784,988,784],.13);navigator.vibrate?.([120,80,120]);if(++k>7)clearInterval(rT)};r();rT=setInterval(r,2500);
-  if(document.hidden&&'Notification'in window&&Notification.permission==='granted')swReg.then(g=>g?.showNotification('لمّة',{body:'دعوة لعب من '+n,icon:'icon-192.png',tag:'inv',dir:'rtl',lang:'ar'})).catch(()=>{})}
+  if(document.hidden&&APP)APP.ring('دعوة لعب من '+n);
+  else if(document.hidden&&'Notification'in window&&Notification.permission==='granted')swReg.then(g=>g?.showNotification('لمّة',{body:'دعوة لعب من '+n,icon:'icon-192.png',tag:'inv',dir:'rtl',lang:'ar'})).catch(()=>{})}
  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'آخر ظهور من شوية':m<60?'آخر ظهور من '+m+' دقيقة':m<1440?'آخر ظهور من '+Math.round(m/60)+' ساعة':m<2880?'آخر ظهور امبارح':'آخر ظهور من '+Math.round(m/1440)+' يوم'};
  function draw(){const l=Object.entries(F).filter(([u])=>!blocked.has(u)).sort((a,b)=>live(b[1])-live(a[1])||b[1].t-a[1].t),on=l.filter(x=>live(x[1])).length,names=S?S.players.filter(p=>p.online).map(p=>p.name):[];
   const rows=l.slice(0,60).map(([u,f])=>{const v=live(f),w=Date.now()-(sent[u]||0)<15000,inR=S&&f.s==='room'&&names.includes(f.n);return`<li class="${v?'on':''}"><button class="fn" data-u="${u}" data-f="menu"><bdi>${esc(f.n)}</bdi><small>${v?(f.s==='room'?'في دور دلوقتي':'أونلاين دلوقتي'):ago(f.t)}</small></button>${inR?'<em>معاك في الغرفة</em>':`<button class="btn ${v?'red':'teal'}" data-u="${u}" data-f="play" ${w?'disabled':''}>${w?'اتبعتت':S?'ابعت دعوة':'نلعب'}</button>`}</li>`}).join('');
