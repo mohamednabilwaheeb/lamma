@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>لمّة</title><meta name="description" content="ألعاب جماعية أونلاين وكاميرات كل اللاعبين مفتوحة">
+<meta name="theme-color" content="#6d1326"><meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لمّة">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="home">
+ <div class="hero"><svg id="rosette" viewBox="-100 -100 200 200" aria-hidden="true"></svg><h1>لمّة</h1></div>
+ <div class="card">
+  <p class="lead">العبوا مع بعض وانتو شايفين بعض</p>
+  <button id="resume" class="btn gold" hidden></button>
+  <label for="name">اسمك في اللعبة</label>
+  <input id="name" maxlength="14" autocomplete="nickname" placeholder="اكتب اسمك">
+  <div id="joinbox"><label for="code">عندك كود غرفة؟</label>
+   <div class="row"><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 أرقام"><button id="join" class="btn teal">ادخل</button></div></div>
+  <button id="create" class="btn red">اعمل غرفة جديدة</button>
+  <p id="err" role="alert"></p>
+  <button id="install" class="link">ثبّت التطبيق على جهازك</button>
+ </div>
+</main>
+<main id="room" hidden>
+ <header>
+  <button id="codebtn" class="codebtn"><small>كود الغرفة</small><b id="codeshow"></b></button>
+  <span class="sp"></span>
+  <button id="size" class="ic" hidden></button><button id="mic" class="ic" aria-label="المايك"></button><button id="cam" class="ic" aria-label="الكاميرا"></button><button id="leave" class="ic" aria-label="خروج"></button>
+ </header>
+ <div id="net" role="status" hidden></div>
+ <section id="tiles" aria-label="اللاعبين"></section>
+ <section id="stage"></section>
+</main>
+<dialog id="dlg"><p id="dlgt"></p><div class="row" id="dlgb"></div></dialog>
+<script src="config.js"></script><script src="questions.js"></script><script src="vendor/peerjs.min.js"></script><script src="app.js"></script><script src="games.js"></script>
+</body></html>
