@@ -146,3 +146,4 @@ dialog{border:0;border-radius:18px;background:var(--cream);color:var(--dark);pad
 @media(max-width:899px){#room.play .codebtn small{display:none}}
 @media(max-width:899px){header:has(#size:not([hidden])) .codebtn small{display:none}
 #room.play .spec .badge,#room.play.many .mute{display:none}#room.play .spec{opacity:.72}#room.play.many .ini{font-size:25px;padding-bottom:18px}#room.play.many .badge{padding:0 4px;font-size:11px}}
+#upd{margin:0;text-align:center;font-weight:700;color:#0b6b45}

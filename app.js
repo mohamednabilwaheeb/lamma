@@ -1,4 +1,6 @@
 'use strict';
+const VER=8; // رقم النسخة: يتغير من tools/release.sh بس
+const NET=1; // يزيد بس لو رسايل اللعبة بين الأجهزة اتغيرت ومبقتش تفهم القديم
 const $=i=>document.getElementById(i), CFG=window.LAMMA_CONFIG||{}, PFX='lamma-ar-v1-', MAX=12;
 const COLORS=['#c22a36','#0b7774','#b85c00','#2a5caa','#7a3b9a','#3d7a28','#a8326f','#5a4a3a','#00739c','#8a6d00','#4b4bb0','#8c3b1f'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -97,6 +99,7 @@ function hostConn(c){
   if(!m||typeof m!=='object')return;
   if(m.t==='hello'){
    if(pid!==null||typeof m.key!=='string'||m.key.length>64)return;
+   const mn=m.net||1;if(mn<NET){c.send({t:'old'});return no('فيه نسخة أحدث من اللعبة. اقفلها وافتحها تاني.')}if(mn>NET)return no('صاحب الغرفة معاه نسخة قديمة. خليه يقفل اللعبة ويفتحها تاني.');
    if(banned.has(m.key))return no('صاحب الغرفة خرّجك من الغرفة.');
    let p=S.players.find(x=>keys[x.id]===m.key);
    if(p&&p.id===0)return no('الغرفة دي مفتوحة على نفس الجهاز.');
@@ -128,9 +131,10 @@ function joinRoom(c){
 }
 function dial(){
  if(left||!peer||!peer.open||peer.disconnected)return;const c=peer.connect(PFX+code,{reliable:true,serialization:'json'});if(!c)return;hconn=c;joinT=Date.now();
- c.on('open',()=>c.send({t:'hello',key,name:$('name').value.trim(),cam:camOn,mic:micOn}));
+ c.on('open',()=>c.send({t:'hello',net:NET,key,name:$('name').value.trim(),cam:camOn,mic:micOn}));
  c.on('data',m=>{if(hconn!==c)return;lastMsg=Date.now();
-  if(m.t==='you')me=m.id;
+  if(m.t==='old'){store.set('upd',null);setTimeout(checkUpdate,1200)}
+  else if(m.t==='you')me=m.id;
   else if(m.t==='no'||m.t==='bye')fail(m.r);
   else if(m.t==='state'){const f=!S;S=m.S;mine=m.mine||{hand:[]};span=m.span;deadline=Date.now()+m.left;netmsg('');if(f)enter();gotState()}});
  c.on('close',()=>{if(hconn===c)hconn=null});
@@ -457,4 +461,21 @@ function boot(){busy(false);$('name').value=$('name').value||store.get('name')||
 addEventListener('hashchange',()=>{if(!S)boot()});
 (()=>{let s='';const L=[[96,16,'#33060f'],[90,16,'#0f8a86'],[74,16,'#fff3dc'],[62,8,'#d8343f']];for(const[r,k,c]of L)for(let i=0;i<k;i++)s+=`<path transform="rotate(${i*360/k})" fill="${c}" d="M0 0Q${r*2.2/k} ${-r*.7} 0 ${-r}Q${-r*2.2/k} ${-r*.7} 0 0"/>`;
  for(let i=0;i<16;i++){const a=(i+.5)*Math.PI/8;s+=`<circle cx="${84*Math.cos(a)}" cy="${84*Math.sin(a)}" r="5" fill="#f6b93b"/>`}$('rosette').innerHTML=s+'<circle r="52" fill="#33060f"/><circle r="49" fill="#f6b93b"/>'})();
-boot();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+boot();
+
+/* ===== التحديث التلقائي =====
+   بيسأل عن رقم آخر نسخة: عند الفتح، ولما ترجع للعبة، وكل 5 دقايق. لو فيه جديد بينزل لوحده،
+   ولو إنت جوه غرفة بيستنى لحد ما تخرج منها. */
+let newVer=0;
+const swReg='serviceWorker'in navigator&&isSecureContext?navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
+async function checkUpdate(){try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(j.v>VER){newVer=j.v;applyUpdate()}}catch{}}
+async function applyUpdate(){
+ if(!newVer||peer||$('create').disabled||/^(name|code)$/.test(document.activeElement?.id))return;
+ const t=store.get('upd');if(t&&t.v===newVer&&Date.now()-t.at<60000)return; // لو السيرفر لسه بيوزّع النسخة، نستنى دقيقة ونجرّب تاني
+ store.set('upd',{v:newVer,at:Date.now()});if($('name').value.trim())store.set('name',$('name').value.trim());
+ if(/^\d{6}$/.test($('code').value))try{history.replaceState(null,'','#'+$('code').value)}catch{}
+ try{await(await swReg)?.update()}catch{}location.reload()}
+setInterval(()=>newVer?applyUpdate():0,4000);setInterval(checkUpdate,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});addEventListener('online',checkUpdate);
+{const l=store.get('ver');if(l&&l<VER){$('upd').hidden=false;setTimeout(()=>$('upd').hidden=true,6000)}store.set('ver',VER)}
+checkUpdate();
