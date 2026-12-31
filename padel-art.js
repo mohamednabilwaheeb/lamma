@@ -3,7 +3,7 @@
 const PART=(()=>{let T,A,loadP;const NAMES=['karim','omar','ziad','hassan'];
  const load=()=>loadP=loadP||(async()=>{T=THREE;const tl=new T.TextureLoader(),t=(n,srgb)=>tl.loadAsync('shoot/'+n+'.webp').then(x=>{x.wrapS=x.wrapT=T.RepeatWrapping;if(srgb)x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;return x});
   const[c,cn,sky]=await Promise.all([t('concrete',1),t('concrete_n'),t('sky',1)]);sky.mapping=T.EquirectangularReflectionMapping;A={c,cn,sky,m:{}};return A})().catch(e=>{loadP=null;throw e});
- const model=async i=>A.m[i]=A.m[i]||await new T.GLTFLoader().loadAsync('padel/'+NAMES[i]+'.glb');
+ const model=i=>A.m[i]=A.m[i]||new T.GLTFLoader().loadAsync('padel/'+NAMES[i]+'.glb').catch(e=>{delete A.m[i];throw e});
  const cv=(w,h,f,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
  const rnd=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
  const merge=l=>T.mergeGeometries(l.map(g=>{g=g.index?g.toNonIndexed():g;const o=new T.BufferGeometry();for(const k of['position','normal','uv'])o.setAttribute(k,g.attributes[k]);return o}));
