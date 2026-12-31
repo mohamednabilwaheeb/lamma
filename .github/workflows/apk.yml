@@ -2,7 +2,7 @@ name: apk
 on:
   push:
     paths: ['android/**', '.github/workflows/apk.yml']
-    branches: [main]
+    branches: [main, apk-src]
   workflow_dispatch:
 permissions:
   contents: write
