@@ -18,8 +18,14 @@ def tap(p,wait=2,tries=6):
                 adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2));time.sleep(wait);print('tap',p,'->',t,flush=True);return True
         time.sleep(3)
     print('NOT FOUND',p,[n[0] for n in nodes() if n[0]][:25],flush=True);return False
+adb('shell','settings','put','global','hide_error_dialogs','1');adb('shell','settings','put','secure','show_ime_with_hard_keyboard','0')
 print(adb('install','-r','lamma.apk',t=120).decode());adb('logcat','-c')
-adb('shell','am','start','-n','com.mohamednabil.lamma/.MainActivity');time.sleep(25);shot('1-open')
+adb('shell','am','start','-n','com.mohamednabil.lamma/.MainActivity');time.sleep(25)
+for _ in range(4):
+    if any(n[0]=='Wait' for n in nodes()):tap('^Wait$',2,1)
+    adb('shell','am','start','-n','com.mohamednabil.lamma/.MainActivity');time.sleep(8)
+    if any('أصحابك' in n[0] or 'لمّة' in n[0] for n in nodes()):break
+shot('1-open')
 print([n[0] for n in nodes() if n[0]][:20],flush=True)
 tap('اخفيني');tap('^name$|اسمك في اللعبة',1);adb('shell','input','text','test');adb('shell','input','keyevent','66');time.sleep(1);shot('2-name')
 adb('shell','input','keyevent','111');time.sleep(1)
